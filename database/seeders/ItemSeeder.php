@@ -32,10 +32,9 @@ class ItemSeeder extends Seeder
         foreach ($items as [$name, $desc, $price, $imageName]) {
             $path = "storage/items/{$imageName}";
 
-            // Check if the image exists in storage/app/public/items
-            if (!Storage::disk('public')->exists("items/{$imageName}")) {
-                $this->command->warn("⚠️ Image not found: storage/app/public/items/{$imageName}");
-                continue; // skip inserting if image missing
+            if (!file_exists(public_path("storage/items/{$imageName}"))) {
+            $this->command->warn("⚠️ Image not found: storage/items/{$imageName}");
+            continue;
             }
 
             Item::firstOrCreate(

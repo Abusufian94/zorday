@@ -32,6 +32,9 @@ Route::prefix('v1')->group(function () {
 
         //Payment API
         Route::post('/payment', [PaymentController::class, 'pay']);
+        Route::post('/payment/callback', [PaymentController::class, 'razorpayCallback']);
+        Route::post('/payment/cancel', [PaymentController::class, 'cancel']);
+
 
     });
 

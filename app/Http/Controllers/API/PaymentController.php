@@ -6,9 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Repositories\OrderRepository;
 use Razorpay\Api\Api;
-use App\Http\Requests\CheckoutRequest;
-use Exception;
 use App\Http\Requests\PaymentRequest;
+use Exception;
 
 class PaymentController extends Controller
 {
@@ -20,22 +19,21 @@ class PaymentController extends Controller
     }
 
     /**
-     * Handle payment API for COD or Razorpay
+     * Handle payment creation for COD or Razorpay
      */
     public function pay(PaymentRequest $request)
     {
-       
         $order = $this->orderRepo->find($request->order_id);
 
         if (!$order) {
             return response()->json(['message' => 'Order not found'], 404);
         }
 
+        // COD Payment
         if ($request->payment_method === 'cod') {
-            // COD payment (no online transaction)
             $this->orderRepo->update($order, [
                 'payment_method' => 'cod',
-                'status' => 'unpaid',
+                'status' => 'unpaid', // COD orders remain unpaid until delivery
             ]);
 
             return response()->json([
@@ -44,6 +42,7 @@ class PaymentController extends Controller
             ]);
         }
 
+        // Razorpay Payment
         if ($request->payment_method === 'razorpay') {
             try {
                 $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
@@ -59,7 +58,7 @@ class PaymentController extends Controller
                 $this->orderRepo->update($order, [
                     'payment_method' => 'razorpay',
                     'razorpay_order_id' => $razorOrder['id'],
-                    'status' => 'paid',
+                    'status' => 'pending',
                 ]);
 
                 return response()->json([
@@ -83,6 +82,68 @@ class PaymentController extends Controller
         return response()->json(['message' => 'Invalid payment method'], 400);
     }
 
-    
-    
+    /**
+     * Handle Razorpay callback for payment verification
+     */
+    public function razorpayCallback(Request $request)
+    {
+        $order = $this->orderRepo->find($request->order_id);
+
+        if (!$order) {
+            return response()->json(['message' => 'Order not found'], 404);
+        }
+
+        if (!$request->razorpay_payment_id || !$request->razorpay_order_id || !$request->razorpay_signature) {
+            return response()->json(['message' => 'Invalid payment data'], 400);
+        }
+
+        $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
+
+        $attributes = [
+            'razorpay_order_id' => $request->razorpay_order_id,
+            'razorpay_payment_id' => $request->razorpay_payment_id,
+            'razorpay_signature' => $request->razorpay_signature,
+        ];
+
+        try {
+            $api->utility->verifyPaymentSignature($attributes);
+
+            // Payment successful
+            $this->orderRepo->update($order, [
+                'status' => 'paid',
+                'payment_id' => $request->razorpay_payment_id,
+                'payment_method' => 'razorpay',
+            ]);
+
+            return response()->json([
+                'message' => 'Payment successful',
+                'data' => $order->fresh(),
+            ]);
+
+        } catch (\Razorpay\Api\Errors\SignatureVerificationError $e) {
+            // Payment failed
+            $this->orderRepo->update($order, [
+                'status' => 'failed',
+            ]);
+
+            return response()->json([
+                'message' => 'Payment verification failed: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
+
+        public function cancel(Request $request)
+        {
+            $order = $this->orderRepo->find($request->order_id);
+
+            if (!$order) {
+                return response()->json(['message' => 'Order not found'], 404);
+            }
+
+            $this->orderRepo->update($order, [
+                'status' => $request->status
+            ]);
+
+            return response()->json(['message' => 'Order marked as '.$request->status.' due to payment cancellation.']);
+        }
 }

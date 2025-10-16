@@ -7,16 +7,17 @@
 @stop
 
 @section('content')
-<div class="mb-3 d-flex gap-2">
-    <select id="filterStatus" class="form-select w-auto">
+<div class="mb-3 d-flex gap-2 ">
+    <select id="filterStatus" class="form-select w-auto mr-2  ml-2">
         <option value="">All Status</option>
         <option value="pending">Pending</option>
         <option value="paid">Paid</option>
         <option value="unpaid">Unpaid</option>
         <option value="failed">Failed</option>
+        <option value="cancelled">Cancelled</option>
     </select>
 
-    <select id="filterPayment" class="form-select w-auto">
+    <select id="filterPayment" class="form-select w-auto mr-2  ml-2">
         <option value="">All Payment Methods</option>
         <option value="cod">COD</option>
         <option value="razorpay">Razorpay</option>

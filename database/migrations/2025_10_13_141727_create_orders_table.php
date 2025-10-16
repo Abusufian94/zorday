@@ -17,8 +17,8 @@ return new class extends Migration
             $table->decimal('subtotal', 10, 2); // sum of item prices
             $table->decimal('tax', 10, 2);
             $table->decimal('total', 10, 2);
-            $table->enum('payment_method', ['cod','razorpay']);
-            $table->enum('status', ['pending','paid','failed','cancelled'])->default('pending');
+            $table->enum('payment_method', ['cod','razorpay'])->nullable();
+            $table->enum('status', ['pending','paid','failed','cancelled','unpaid'])->default('pending');
             $table->string('razorpay_order_id')->nullable();
             $table->string('razorpay_payment_id')->nullable();
             $table->json('payment_details')->nullable();

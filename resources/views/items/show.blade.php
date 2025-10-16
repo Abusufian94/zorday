@@ -22,7 +22,7 @@
             <!-- Step 1: Checkout Button -->
             <button type="button" class="btn btn-primary mb-3" id="checkoutBtn">Checkout</button>
 
-            <!-- Step 2: Show price/tax/total & Payment Form (hidden initially) -->
+            <!-- Step 2: Payment Section -->
             <div id="paymentSection" style="display: none;">
                 <ul class="list-group mb-3">
                     <li class="list-group-item">Subtotal: ₹<span id="subtotal"></span></li>
@@ -42,7 +42,6 @@
                     <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
                 </form>
             </div>
-
         </div>
     </div>
 </div>
@@ -65,81 +64,67 @@ function showToast(message, type = 'success') {
 }
 
 let currentOrder = null;
+const token = localStorage.getItem('API_TOKEN');
 
+// Checkout button
 document.getElementById('checkoutBtn').addEventListener('click', async () => {
-    const token = localStorage.getItem('API_TOKEN');
-    if (!token) {
-        showToast("Please login first.", 'danger');
-        return;
-    }
+    if (!token) { showToast("Please login first.", 'danger'); return; }
 
     try {
         const itemId = {{ $item->id }};
         const res = await fetch("{{ url('/api/v1/checkout') }}", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "Authorization": "Bearer " + token
-            },
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({ items: [{ id: itemId, quantity: 1 }] })
         });
 
         const data = await res.json();
+        if (!res.ok) { showToast(data.message || "Checkout failed", 'danger'); return; }
 
-        if (!res.ok) {
-            showToast(data.message || "Checkout failed", 'danger');
-            return;
-        }
-
-        // Store order data
         currentOrder = data.data;
-
-        // Show price/tax/total
         document.getElementById('subtotal').innerText = currentOrder.subtotal.toFixed(2);
         document.getElementById('tax').innerText = currentOrder.tax.toFixed(2);
         document.getElementById('total').innerText = currentOrder.total.toFixed(2);
-
-        // Show payment section
         document.getElementById('paymentSection').style.display = 'block';
         document.getElementById('checkoutBtn').style.display = 'none';
-
     } catch (error) {
         console.error(error);
         showToast("Something went wrong. Try again.", 'danger');
     }
 });
 
-// Cancel button
-document.getElementById('cancelBtn').addEventListener('click', () => {
-    document.getElementById('paymentSection').style.display = 'none';
-    document.getElementById('checkoutBtn').style.display = 'block';
+// Cancel button (frontend) -> status 'cancelled'
+document.getElementById('cancelBtn').addEventListener('click', async () => {
+    if (!currentOrder) { showToast("No order to cancel.", 'danger'); return; }
+
+    try {
+        const cancelRes = await fetch("{{ url('/api/v1/payment/cancel') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ order_id: currentOrder.id, status: 'cancelled' })
+        });
+        const result = await cancelRes.json();
+        showToast(result.message || "Order cancelled.", 'danger');
+        document.getElementById('paymentSection').style.display = 'none';
+        document.getElementById('checkoutBtn').style.display = 'block';
+    } catch (err) {
+        console.error(err);
+        showToast("Error cancelling order.", 'danger');
+    }
 });
 
 // Proceed to Pay
 document.getElementById('payBtn').addEventListener('click', async () => {
-    if (!currentOrder) {
-        showToast("Order not found.", 'danger');
-        return;
-    }
+    if (!currentOrder) { showToast("Order not found.", 'danger'); return; }
 
     const paymentMethod = document.getElementById('payment_method').value;
-    const token = localStorage.getItem('API_TOKEN');
 
     try {
         const res = await fetch("{{ url('/api/v1/payment') }}", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "Authorization": "Bearer " + token
-            },
-            body: JSON.stringify({
-                order_id: currentOrder.id,
-                payment_method: paymentMethod
-            })
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ order_id: currentOrder.id, payment_method: paymentMethod })
         });
-
         const data = await res.json();
 
         if (paymentMethod === "cod") {
@@ -156,13 +141,49 @@ document.getElementById('payBtn').addEventListener('click', async () => {
                 name: "Assessment Store",
                 description: "Order Payment",
                 order_id: data.data.razorpay_order_id,
-                handler: function (response) {
-                    showToast("Payment successful! Razorpay Payment ID: " + response.razorpay_payment_id, 'success');
-                    setTimeout(() => window.location.href = "/", 1500);
+                handler: async function(response) {
+                    try {
+                        const callbackRes = await fetch("{{ url('/api/v1/payment/callback') }}", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + token },
+                            body: JSON.stringify({
+                                order_id: currentOrder.id,
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature
+                            })
+                        });
+                        const result = await callbackRes.json();
+                        if (callbackRes.ok) {
+                            showToast("Payment successful! Order updated.", 'success');
+                            setTimeout(() => window.location.href = "/", 1500);
+                        } else {
+                            showToast(result.message || "Payment verification failed.", 'danger');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Error updating payment. Contact support.", 'danger');
+                    }
                 },
-                prefill: {
-                    name: localStorage.getItem('USER_NAME') || 'Guest',
-                    email: localStorage.getItem('USER_EMAIL') || 'guest@example.com'
+                prefill: { name: localStorage.getItem('USER_NAME') || 'Guest', email: localStorage.getItem('USER_EMAIL') || 'guest@example.com' },
+                theme: { color: "#0d6efd" },
+                modal: {
+                    ondismiss: async function() {
+                        try {
+                            const cancelRes = await fetch("{{ url('/api/v1/payment/cancel') }}", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + token },
+                                body: JSON.stringify({ order_id: currentOrder.id, status: 'failed' })
+                            });
+                            const result = await cancelRes.json();
+                            showToast(result.message || "Payment cancelled. Order failed.", 'danger');
+                            document.getElementById('paymentSection').style.display = 'none';
+                            document.getElementById('checkoutBtn').style.display = 'block';
+                        } catch (err) {
+                            console.error(err);
+                            showToast("Error cancelling order.", 'danger');
+                        }
+                    }
                 }
             };
             new Razorpay(options).open();
