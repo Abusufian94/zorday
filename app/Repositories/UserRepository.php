@@ -2,83 +2,59 @@
 
 namespace App\Repositories;
 
-use App\Exceptions\ApiException;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\Eloquent\Builder;
 
-class UserRepository
+class UserRepository implements UserRepositoryInterface
 {
-    /**
-     * Register a new user.
-     *
-     * @param array $data
-     * @return array
-     * @throws ApiException
-     */
-    public function register(array $data): array
+   
+    public function getRoles()
     {
+        return \App\Models\Role::all();
+    }
+    public function find(int $id): ?User
+    {
+        return User::find($id);
+    }
 
+    public function create(array $data): User
+    {
+        return User::create($data);
+    }
 
-        try {
-           
-            $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role_id' => 2, //default 2  Assuming 'admin' => 1, 'user' => 2
-        ]);
+    public function update(User $user, array $data): User
+    {
+        $user->update($data);
+        return $user->fresh();
+    }
 
-        $token = $user->createToken('API Token')->plainTextToken;
+    public function delete(User $user): void
+    {
+        $user->delete();
+    }
 
-        return ['user' => $user, 'token' => $token];
-            
-        } catch (\Exception $e) {
-            throw new ApiException(
-                message: 'Failed to create user.',
-                error: 'user_creation_failed',
-                code: 400,
-                details: ['reason' => $e->getMessage()]
-            );
+    public function count(): int
+    {
+        return User::count();
+    }
+
+    public function dataTableQuery(array $filters = []): Builder
+    {
+        $query = User::with('role:id,name')
+            ->select('id', 'name', 'email', 'created_at', 'role_id');
+
+        // Example filter: only `user` role
+        if (!empty($filters['role_name'])) {
+            $query->whereHas('role', function ($q) use ($filters) {
+                $q->where('name', $filters['role_name']); // 'user', 'admin', etc.
+            });
         }
 
+        return $query;
     }
 
-    /**
-     * Log in a user.
-     *
-     * @param array $credentials
-     * @return array
-     * @throws ApiException
-     */
-public function login(array $credentials): array
-{
-    // Attempt login
-    if (!Auth::attempt($credentials)) {
-        // Instead of throwing a custom exception, just throw a normal Exception
-        throw new \Exception('Invalid credentials.');
-    }
-
-    $user = Auth::user();
-
-    // Create token
-    $token = $user->createToken('API Token')->plainTextToken;
-
-    return ['user' => $user, 'token' => $token];
-}
-
-
-
-
-
-    /**
-     * Log out a user.
-     *
-     * @param User $user
-     * @return void
-     */
-    public function logout(User $user): void
+    public function getUserNames()
     {
-        $user->tokens()->delete();
+        return User::select('id', 'name','email')->orderBy('name')->get();
     }
 }

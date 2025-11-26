@@ -23,6 +23,8 @@ class UserSeeder extends Seeder
             'name' => 'Admin User',
             'password' => 'pass@1234',
             'role_id' => $adminRole->id,
+            'provider' => '-',
+            'provider_id' => '-',
         ]);
 
         User::firstOrCreate([
@@ -31,6 +33,8 @@ class UserSeeder extends Seeder
             'name' => 'Normal User',
             'password' => 'pass@1234',
             'role_id' => $userRole->id,
+            'provider' => '-',
+            'provider_id' => '-',
         ]);
     }
 }

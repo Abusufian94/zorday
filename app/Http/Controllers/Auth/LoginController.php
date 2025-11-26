@@ -15,10 +15,12 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
+       // return $request->all();
         $credentials = $request->validate([
             'email' => ['required','email'],
             'password' => ['required'],
         ]);
+
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();

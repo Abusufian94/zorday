@@ -63,8 +63,8 @@ return [
     |
     */
 
-    'logo' => '<b>Admin</b>Dashboard',
-    'logo_img' => 'logo/laravel.png',
+    'logo' => '<b>Admin</b>DASHBOARD',
+    'logo_img' => 'vendor/adminlte/dist/img/AdminLTELogo.png',
     'logo_img_class' => 'brand-image img-circle elevation-3',
     'logo_img_xl' => null,
     'logo_img_xl_class' => 'brand-image-xs',
@@ -86,7 +86,7 @@ return [
     'auth_logo' => [
         'enabled' => false,
         'img' => [
-            'path' => 'logo/laravel.png',
+            'path' => 'vendor/adminlte/dist/img/AdminLTELogo.png',
             'alt' => 'Auth Logo',
             'class' => '',
             'width' => 50,
@@ -113,7 +113,7 @@ return [
         'enabled' => true,
         'mode' => 'fullscreen',
         'img' => [
-            'path' => 'logo/laravel.png',
+            'path' => 'vendor/adminlte/dist/img/AdminLTELogo.png',
             'alt' => 'AdminLTE Preloader Image',
             'effect' => 'animation__shake',
             'width' => 60,
@@ -257,9 +257,9 @@ return [
     */
 
     'use_route_url' => false,
-    'dashboard_url' => 'home',
+    'dashboard_url' => 'admin/dashboard',
     'logout_url' => 'logout',
-    'login_url' => 'admin.login',
+    'login_url' => 'login',
     'register_url' => 'register',
     'password_reset_url' => 'password/reset',
     'password_email_url' => 'password/email',
@@ -315,21 +315,19 @@ return [
             'type' => 'sidebar-menu-search',
             'text' => 'search',
         ],
-        [
-            'text' => 'blog',
-            'url' => 'admin/blog',
-            'can' => 'manage-blog',
-        ],
-        
-        ['header' => 'MANAGE ORDERS'],
-        [
-            'text' => 'orders',
-            'url' => 'admin/orders',
-            'icon' => 'fas fa-fw fa-shopping-cart',
-        ],
-    
-        
       
+       
+        [
+            'text' => 'Manage Users',
+            'url' => 'admin/users',
+            'icon' => 'fas fa-fw fa-user',
+        ],
+        [
+            'text' => 'Manage Posts',
+            'url' => 'admin/posts',
+            'icon' => 'fas fa-fw fa-comments',
+        ],
+
       
     ],
 
@@ -388,6 +386,22 @@ return [
                 ],
             ],
         ],
+        'Toastr' => [
+    'active' => true,
+    'files' => [
+        [
+            'type' => 'css',
+            'asset' => false,
+            'location' => '//cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css',
+        ],
+        [
+            'type' => 'js',
+            'asset' => false,
+            'location' => '//cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js',
+        ],
+    ],
+],
+
         'Select2' => [
             'active' => false,
             'files' => [

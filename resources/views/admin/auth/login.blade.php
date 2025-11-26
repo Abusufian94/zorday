@@ -5,6 +5,11 @@
 @section('auth_header', 'Admin Login')
 
 @section('auth_body')
+ @if(session('error'))
+    <div class="alert alert-danger">
+        {{ session('error') }}
+    </div>
+@endif
     <form action="{{ route('admin.login.submit') }}" method="POST">
         @csrf
 

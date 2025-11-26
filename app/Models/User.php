@@ -22,7 +22,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role_id'
+        'role_id',
+        'provider',
+        'provider_id'
     ];
 
     /**
@@ -61,6 +63,17 @@ class User extends Authenticatable
      public function isUser(): bool
     {
         return $this->role_id === 2;   
+    }
+
+    public function posts()
+    {
+    return $this->hasMany(Post::class);
+    }
+
+
+    public function comments()
+    {
+    return $this->hasMany(Comment::class);
     }
     
 }

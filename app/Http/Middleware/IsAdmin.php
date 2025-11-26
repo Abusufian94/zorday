@@ -17,8 +17,12 @@ class IsAdmin
     public function handle(Request $request, Closure $next): Response
     {
          if (!Auth::check() || !Auth::user()->isAdmin()) {
-            abort(403, 'Unauthorized'); // or redirect to home with message
+        if ($request->expectsJson()) {
+            abort(403, 'Unauthorized');
         }
-        return $next($request);
+        
+        return redirect()->route('admin.login')->with('error', 'Admin access required.');
+    }
+    return $next($request);
     }
 }

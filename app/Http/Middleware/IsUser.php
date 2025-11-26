@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
 
+use Illuminate\Support\Facades\Log;
 
 class IsUser
 {
@@ -17,6 +18,7 @@ class IsUser
      */
    public function handle(Request $request, Closure $next)
     {
+      
         if (!Auth::check() || !Auth::user()->isUser()) {
             Auth::logout();
             $request->session()->invalidate();
